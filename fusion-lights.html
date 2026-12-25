@@ -554,7 +554,7 @@ $('link').addEventListener('click',()=>{if(tx){const d=dev;d.gatt.disconnect();l
 $('slink').addEventListener('click',()=>{if(stx){const d=sdev;d.gatt.disconnect();slost()}else sconnect(false)});
 $('msg').addEventListener('click',()=>say(''));
 $('anyb').addEventListener('click',()=>connect(true));$('refresh').addEventListener('click',()=>demo?say('Connect to the car first.'):send('0A01'));
-$('copy').addEventListener('click',async e=>{const b=e.currentTarget,t='Fusion lights 8\n'+navigator.userAgent+'\n'+S.ver+'\n'+lines.join('\n');
+$('copy').addEventListener('click',async e=>{const b=e.currentTarget,t='Fusion lights 9\n'+navigator.userAgent+'\n'+S.ver+'\n'+lines.join('\n');
   try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch{const r=document.createRange();r.selectNodeContents($('log'));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='Selected, now copy'}setTimeout(()=>b.textContent='Copy report',2000)});
 if(!FLAT)setInterval(()=>{if(document.hidden)return;const c=view!=='stars'&&S.power&&CYC[S.fx],s=view==='stars'&&T.power&&(T.fx||T.kind==='yx'&&zs().some(n=>Z[n].fx));if(c||s){step++;c?glowC():sglow()}},1500);
 addEventListener('scroll',()=>document.documentElement.style.setProperty('--d',Math.min(.86,Math.max(0,scrollY-8)/170).toFixed(2)),{passive:true});
@@ -563,8 +563,8 @@ addEventListener('scroll',()=>document.documentElement.style.setProperty('--d',M
 let open_=false,tries=0,idle=0;
 async function unlock(p){
   const h=s=>new Uint8Array(s.match(/../g).map(x=>parseInt(x,16))),k=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']);
-  const o=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:h('0f318d82b974bec3ca9c21805043127c'),iterations:250000},k,256));
-  return [...o].map(hx).join('')==='c1fa4a704269daef7af5ba7531466ed1e973c87f24697cc25f4bd381e5aad0f1';
+  const o=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:h('fe319b1a568a992f90b6c8e2dd6fb223'),iterations:250000},k,256));
+  return [...o].map(hx).join('')==='14dda0eba7f867284a8aed5bcba2b42faa2ad5ae475f0f2bc0a455bfbc245043';
 }
 function showLock(){$('pwf').hidden=open_;$('insb').hidden=!open_;clearTimeout(idle);if(open_)idle=setTimeout(lock,6e5)}
 function lock(){fexit();open_=false;edit_(null);showLock()}
