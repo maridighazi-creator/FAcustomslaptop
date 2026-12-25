@@ -136,6 +136,7 @@ details{border-top:1px solid var(--line);margin-top:28px}summary{padding:16px 0;
  <p style="margin-top:18px">These run the flowing light bars. Cars with standard strips only won't change.</p>
 </section>
 <style>
+#szwrap{margin-top:14px}#szones button{line-height:1.1;font-size:15px;white-space:nowrap;padding:8px 2px}#szones i{display:block;width:26px;height:5px;border-radius:9px;margin:0 auto 6px}#sznrow{font-size:17px;color:var(--dim);margin-top:8px}#szn{width:128px}#szn button{min-height:40px}
 #shoot{position:absolute;left:78%;top:16%;width:92px;height:2px;border-radius:9px;background:linear-gradient(90deg,#fff,#fff0);transform:rotate(-24deg);opacity:0;animation:sh 5.5s ease-in infinite}
 @keyframes sh{0%,72%{opacity:0;transform:rotate(-24deg) translateX(40px)}76%{opacity:1}88%,100%{opacity:0;transform:rotate(-24deg) translateX(-250px)}}
 #yx{border-top:1px solid var(--line);margin-top:28px;padding-top:12px}#yx label{margin-top:10px;font-size:17px}
@@ -146,6 +147,10 @@ details{border-top:1px solid var(--line);margin-top:28px}summary{padding:16px 0;
 </style>
 <section id="stars" role="tabpanel" aria-labelledby="t-stars" hidden>
  <div class="seg" id="spow" role="group" aria-label="Star power" style="grid-auto-columns:1fr"><button data-p="1">On</button><button data-p="0">Off</button></div>
+ <div id="szwrap" hidden>
+  <div class="seg" id="szones" role="group" aria-label="Star zone"><button data-sz="0">All</button><button data-sz="1"><i></i>Zone 1</button><button data-sz="2"><i></i>Zone 2</button><button data-sz="3"><i></i>Zone 3</button><button data-sz="4"><i></i>Zone 4</button></div>
+  <div class="set" id="sznrow"><span>Outlets on this kit</span><div class="seg" id="szn" role="group" aria-label="Outlets on this kit"><button data-n="2">2</button><button data-n="4">4</button></div></div>
+ </div>
  <div id="sdisc" class="disc" role="slider" tabindex="0" aria-label="Star colour. Left and right arrows change the hue" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0"><div id="sdot" class="dot"></div></div>
  <div id="ssw" class="sw" role="group" aria-label="Quick star colours"></div>
  <button id="smatch"><i></i>Match the cabin lights</button>
@@ -352,7 +357,7 @@ $('save').addEventListener('submit',e=>{e.preventDefault();const n=$('lookname')
 on('tabs',d=>{for(const b of $$('#tabs button')){const y=b.dataset.t===d.t;b.setAttribute('aria-selected',y);$(b.dataset.t).hidden=!y}const st=d.t==='stars';$('hero').hidden=$('pw').hidden=st;$('hero2').hidden=!st;scrollTo(0,st||d.t==='colour'?0:$('power').offsetTop-14)});
 $('link').addEventListener('click',()=>{if(tx){const d=dev;d.gatt.disconnect();lost()}else connect(false)});
 on('anyb',()=>connect(true));on('refresh',()=>demo?say('Connect to the car first.'):send('0A01'));
-on('copy',async(d,b)=>{const t='Fusion lights 4\n'+navigator.userAgent+'\n'+S.ver+'\n'+lines.join('\n');
+on('copy',async(d,b)=>{const t='Fusion lights 5\n'+navigator.userAgent+'\n'+S.ver+'\n'+lines.join('\n');
   try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch{const r=document.createRange();r.selectNodeContents($('log'));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='Selected, now copy'}setTimeout(()=>b.textContent='Copy report',2000)});
 $('t-colour').setAttribute('aria-selected','true');drawLooks();paint();log('Ready');
 if(!navigator.bluetooth)say('Preview mode. To control a car, open this in Bluefy on iPhone or Chrome on Android.');
@@ -360,8 +365,16 @@ if(!navigator.bluetooth)say('Preview mode. To control a car, open this in Bluefy
 // Nine byte frames, 7e ff [action] ... ef, written to FFE1. Only the everyday commands below can be sent:
 // no passwords, timers, colour wiring order or firmware (service 1912 is never opened).
 const T={power:1,c:[10,41,248],b:90,spd:50,fx:0,kind:'led',tw:1,tws:2,met:1,metp:1,mets:3,smic:0,smicp:1,smics:5};
+// Zones (YX_LED only): byte 18 of the packet picks the outlet, 0 = all, 1 to 4 = one outlet. Each zone keeps its own look;
+// power, twinkle and shooting stars are shared. T always holds what the controls show.
+const ZF=['c','b','spd','fx','smic','smicp','smics'],Z={};let sz=0,zn=2;
+const look=()=>Object.fromEntries(ZF.map(f=>[f,f==='c'?[...T.c]:T[f]])),zs=()=>[1,2,3,4].slice(0,zn),same=()=>zs().every(n=>JSON.stringify(Z[n])===JSON.stringify(Z[1]));
 const YR={tws:4,metp:20,mets:10,smicp:20,smics:10};
-try{const t=JSON.parse(localStorage.getItem('fusion.stars'));if(t&&Array.isArray(t.c)&&t.c.length===3)Object.assign(T,{c:t.c.map(Number),b:+t.b||90,spd:+t.spd||50,kind:t.kind==='yx'?'yx':'led',tw:t.tw===0?0:1,met:t.met===0?0:1});for(const k in YR)if(t&&t[k]>=1&&t[k]<=YR[k])T[k]=Math.round(t[k])}catch{}
+try{const t=JSON.parse(localStorage.getItem('fusion.stars'));if(t&&Array.isArray(t.c)&&t.c.length===3)Object.assign(T,{c:t.c.map(Number),b:+t.b||90,spd:+t.spd||50,kind:t.kind==='yx'?'yx':'led',tw:t.tw===0?0:1,met:t.met===0?0:1});for(const k in YR)if(t&&t[k]>=1&&t[k]<=YR[k])T[k]=Math.round(t[k]);
+  if(t&&T.kind==='yx'&&t.Z){zn=t.zn===4?4:2;for(const n of [1,2,3,4]){const z=t.Z[n];Z[n]=look();if(!z||!Array.isArray(z.c)||z.c.length!==3)continue;
+    Z[n].c=z.c.map(x=>Math.min(255,Math.max(0,x|0)));for(const [f,a,b] of [['b',1,100],['spd',1,100],['smicp',1,20],['smics',1,10]])if(z[f]>=a&&z[f]<=b)Z[n][f]=Math.round(z[f]);
+    if(z.fx>=1000&&z.fx<=1019)Z[n].fx=z.fx|0;Z[n].smic=z.smic===1?1:0}Object.assign(T,Z[1],{c:[...Z[1].c]})}}catch{}
+for(const n of [1,2,3,4])Z[n]??=look();
 const SFX={Fade:[[138,'Rainbow'],[137,'Red, green, blue'],[139,'Red'],[140,'Green'],[141,'Blue'],[142,'Yellow'],[143,'Cyan'],[144,'Purple'],[145,'White']],
  Blend:[[146,'Red and green'],[147,'Red and blue'],[148,'Green and blue']],Breathe:[[157,'Rainbow']],Jump:[[136,'Rainbow'],[135,'Red, green, blue']],
  'Strobe (flashing lights)':[[149,'Rainbow'],[150,'Red'],[151,'Green'],[152,'Blue'],[153,'Yellow'],[154,'Cyan'],[155,'Purple'],[156,'White']]};
@@ -378,13 +391,20 @@ const F={power:v=>`7eff040${v}00ffff00ef`,colour:c=>'7eff0503'+c.map(hx).join(''
  bri:v=>short()?`7e01${hx(v)}00ffffffffef`:`7eff01${hx(v)}00ffffffef`,spd:v=>short()?`7e02${hx(v)}00ffffffffef`:`7eff02${hx(v)}00ffffffef`,
  fx:v=>short()?`7e03${hx(v)}00ffffffffef`:`7eff03${hx(v)}03ffffffef`};
 // YX_LED: one 20 byte packet, a5 ..., carries the whole setting every time
-const YOK=/^a5(ff|00)0[014](0[0-9a-f]|1[0-3])(0[1-9a])[0-9a-f]{8}([0-5][0-9a-f]|6[0-4])(ff|00)(0[0-9a-f]|1[0-3])(0[1-9a])(ff|00)0[1-4](ff|00)(0[1-9a-f]|1[0-4])(0[1-9a])0000$/;
-function yframe(){
-  const fx=T.fx>=1000?T.fx-1000:0,type=T.smic?4:T.fx?0:1,white=type!==1||T.c.every(x=>x===255),c=white?[0,0,0,255]:[...T.c,0];
-  return[0xa5,T.power?255:0,type,fx,Math.max(1,Math.ceil(T.spd/10)),...c,T.b,T.smic?255:0,T.smicp-1,T.smics,T.tw?255:0,T.tws,T.met?255:0,T.metp,T.mets,0,0].map(hx).join('');
+const YOK=/^a5(ff|00)0[014](0[0-9a-f]|1[0-3])(0[1-9a])[0-9a-f]{8}([0-5][0-9a-f]|6[0-4])(ff|00)(0[0-9a-f]|1[0-3])(0[1-9a])(ff|00)0[1-4](ff|00)(0[1-9a-f]|1[0-4])(0[1-9a])0[0-4]00$/;
+function yframe(n){
+  const q=Z[n||1],fx=q.fx>=1000?q.fx-1000:0,type=q.smic?4:q.fx?0:1,white=type!==1||q.c.every(x=>x===255),c=white?[0,0,0,255]:[...q.c,0];
+  return[0xa5,T.power?255:0,type,fx,Math.max(1,Math.ceil(q.spd/10)),...c,q.b,q.smic?255:0,q.smicp-1,q.smics,T.tw?255:0,T.tws,T.met?255:0,T.metp,T.mets,n,0].map(hx).join('');
 }
 function ssend(k,v){
-  if(T.kind==='yx'){k='state';const f=yframe();if(!YOK.test(f)){log('BLOCKED star '+f);return}if(!stx)return;sq.set(k,f);spump();return}
+  if(T.kind==='yx'){
+    const fs={colour:['c','fx','smic'],bri:['b'],spd:['spd'],fx:['fx','smic'],mic:['smic','fx','smicp','smics']}[k]||[];
+    for(const n of sz?[sz]:[1,2,3,4])for(const f of fs)Z[n][f]=f==='c'?[...T.c]:T[f];
+    const pend=sq.has(0);let to=same()?[0]:pend||!sz||!fs.length?zs():[sz];        // one packet when every zone matches
+    if(to[0]===0)sq.clear();else sq.delete(0);
+    if(!stx)return;
+    for(const n of to){const f=yframe(n);if(YOK.test(f))sq.set(n,f);else log('BLOCKED star '+f)}
+    spump();return}
   const f=F[k](v);if(!SOK.test(f)){log('BLOCKED star '+f);return}if(!stx)return;sq.delete(k);sq.set(k,f);spump()}
 async function spump(){
   if(sbusy)return;sbusy=true;
@@ -405,7 +425,7 @@ async function sconnect(any){
     let g,err;for(let i=0;i<3&&!g;i++){try{g=await sdev.gatt.connect()}catch(e){err=e;await wait(600)}}
     if(!g)throw err;
     const yx=/^YX_LED/.test(sdev.name||''),sv=await g.getPrimaryService(uuid(yx?0xffb0:0xffe0)),ch=await sv.getCharacteristic(uuid(yx?0xffb1:0xffe1));
-    if((T.kind==='yx')!==yx){T.kind=yx?'yx':'led';T.fx=0;T.smic=0;drawSfx();skeep()}
+    if((T.kind==='yx')!==yx){T.kind=yx?'yx':'led';T.fx=0;T.smic=0;sz=0;for(const n of [1,2,3,4])Z[n]=look();drawSfx();skeep()}
     try{const nt=yx?await sv.getCharacteristic(uuid(0xffb2)):ch;nt.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value;log('*< '+[...new Uint8Array(v.buffer,v.byteOffset,v.byteLength)].map(hx).join(''))});await nt.startNotifications()}catch(e){log('Star replies off: '+e.message)}
     sq.clear();stx=ch;$('slink').classList.add('on');$('slink').textContent='Disconnect';say('');log('Stars connected, '+T.kind);spaint();
   }catch(e){log('STAR CONNECT: '+e.name+' '+e.message);const d=sdev;stx=null;try{d?.gatt?.disconnect()}catch{}
@@ -413,44 +433,53 @@ async function sconnect(any){
   finally{$('slink').disabled=false}
 }
 function slost(){if(!stx)return;stx=null;sq.clear();log('Stars disconnected');$('slink').classList.remove('on');$('slink').textContent='Connect stars';say('Stars disconnected. They keep their last setting.')}
-const sName=()=>{if(T.smic&&T.kind==='yx')return['Music','Moving to the sound'];const L=list();for(const t in L)for(const [c,n] of L[t])if(c===T.fx)return[t.replace(/ \(.*/,''),n]};
+const sName=(T_=T)=>{const T=T_;if(T.smic&&list()===YFX)return['Music','Moving to the sound'];const L=list();for(const t in L)for(const [c,n] of L[t])if(c===T.fx)return[t.replace(/ \(.*/,''),n]};
+const zcol=q=>{                                        // the colour a zone is showing right now, dimmed to match
+  const l=T.power?.3+.7*q.b/100:0,n=sName(q),cy=n&&SCOL[n[1]];
+  return `color-mix(in srgb,color-mix(in srgb,${cy?cy[step%cy.length]:css(q.c)} 86%,#fff) ${Math.round(l*100)}%,#0c0c10)`};
 function sglow(){
-  const l=T.power?.3+.7*T.b/100:0,n=sName(),cy=n&&SCOL[n[1]],r=$('hero2').style,f=c=>`color-mix(in srgb,color-mix(in srgb,${c} 86%,#fff) ${Math.round(l*100)}%,#0c0c10)`;
-  const c=cy?cy[step%cy.length]:css(T.c);r.setProperty('--p1',f(c));r.setProperty('--p2',f(cy?cy[(step+(n[0]==='Blend'?1:0))%cy.length]:c));r.setProperty('--lvl',l);
+  const r=$('hero2').style,many=T.kind==='yx'&&!same(),n=sName(),cy=n&&SCOL[n[1]],w=100/zn;
+  r.setProperty('--p1',zcol(T));r.setProperty('--lvl',T.power?.3+.7*T.b/100:0);
+  $('hero2').querySelector('.tint').style.background=many?`linear-gradient(90deg,${zs().map((k,i)=>`${zcol(Z[k])} ${i*w+(i?w*.22:0)}% ${(i+1)*w-(i<zn-1?w*.22:0)}%`).join()})`
+    :`linear-gradient(${zcol(T)} 47%,${n&&n[0]==='Blend'?zcol({...T,fx:T.fx,c:T.c}).replace(cy[step%cy.length]+' 86%',cy[(step+1)%cy.length]+' 86%'):zcol(T)} 69%)`;
 }
 function spaint(){
   sglow();const n=sName(),[h,s]=toHS(T.c),a=h*Math.PI/180,d=$('sdot').style;
   $('hero2').classList.toggle('breathe',!!T.power&&!!n&&(n[0]==='Breathe'||n[0]==='Fade'&&SCOL[n[1]].length===1));
-  $('snowt').textContent=!T.power?'Stars off':n?n[0]:nameOf(T.c)+' stars';$('snows').textContent=!T.power?'Tap On to light the roof':(n?n[1]+' at ':'')+T.b+'% brightness';
+  const mix=T.kind==='yx'&&!sz&&!same();$('snowt').textContent=!T.power?'Stars off':mix?'Mixed zones':(sz?'Zone '+sz+', ':'')+(sz?(n?n[0]:nameOf(T.c)).toLowerCase():n?n[0]:nameOf(T.c)+' stars');$('snows').textContent=!T.power?'Tap On to light the roof':mix?'Each zone has its own look':(n?n[1]+' at ':'')+T.b+'% brightness';
   d.left=50+48*s*Math.sin(a)+'%';d.top=50-48*s*Math.cos(a)+'%';d.background=css(T.c);$('sdisc').style.setProperty('--pick',css(T.c));$('sdisc').setAttribute('aria-valuenow',Math.round(h)%360);
   $$('#spow button').forEach(b=>pressed(b,+b.dataset.p===T.power));$$('#ssw button').forEach(b=>pressed(b,!n&&b.dataset.c==='#'+T.c.map(hx).join('')));$$('[data-sfx]').forEach(b=>pressed(b,+b.dataset.sfx===T.fx));
-  const yx=T.kind==='yx';$('yx').hidden=!yx;$('glints').hidden=yx&&!T.tw;$('shoot').hidden=!(yx&&T.met&&T.power);
+  const yx=T.kind==='yx';$('yx').hidden=$('szwrap').hidden=!yx;
+  $$('#szones button').forEach(b=>{const k=+b.dataset.sz;pressed(b,k===sz);b.hidden=k>zn;if(k){b.firstElementChild.style.background=zcol(Z[k])}});$$('#szn button').forEach(b=>pressed(b,+b.dataset.n===zn));
+  $('glints').hidden=yx&&!T.tw;$('shoot').hidden=!(yx&&T.met&&T.power);
   for(const k of ['tw','met','smic'])$(k).setAttribute('aria-checked',!!T[k]);
   for(const k in YR){const e=$(k);e.disabled=!T[{tws:'tw',metp:'met',mets:'met'}[k]||'smic'];e.value=T[k];$(k+'v').textContent=T[k]+' of '+YR[k];e.style.setProperty('--v',(T[k]-1)/(YR[k]-1)*100+'%')}
   for(const [i,v,t] of [['sbri',T.b,T.b+'%'],['sspd',T.spd,T.spd+'%']]){const e=$(i);if(document.activeElement!==e||+e.value!==v)e.value=v;$(i+'v').textContent=t;e.style.setProperty('--v',(v-1)/99*100+'%')}
   $('sbri').style.setProperty('--fill',n?'#fff':css(T.c));
 }
-const skeep=()=>{try{localStorage.setItem('fusion.stars',JSON.stringify(T))}catch{}};
+const skeep=()=>{try{localStorage.setItem('fusion.stars',JSON.stringify({...T,Z,zn}))}catch{}};
 const swake=()=>{if(!T.power){T.power=1;ssend('power',1)}};
 function scol(c){swake();T.fx=0;T.smic=0;T.c=c;ssend('colour',c);skeep();spaint()}
 $('ssw').innerHTML=SW.map(c=>`<button data-c="${c}" aria-label="Star colour ${c}" style="--c:${c}"></button>`).join('');
 const drawSfx=()=>{$('sfx').innerHTML=Object.entries(list()).map(([t,l])=>`<h2>${t}</h2><div class="fx">${l.map(([c,n])=>{const g=SCOL[n];return `<button data-sfx="${c}" style="--g:${g.length>1?'linear-gradient(90deg,'+g.join()+')':g[0]}"><i class="${{Fade:'breathe',Breathe:'breathe',Blend:'',Jump:'music'}[t]??'strobe'}"></i>${n}</button>`}).join('')}</div>`).join('')};
 drawSfx();
 $('glints').innerHTML=[[28.3, 13.3], [18.4, 14.3], [45.0, 18.5], [61.9, 23.9], [47.5, 31.8], [9.3, 16.5], [27.4, 36.0], [19.2, 29.3], [73.7, 18.9], [57.4, 36.5], [36.9, 44.5], [56.4, 48.1], [54.9, 17.9], [28.1, 47.1], [70.2, 38.5], [7.4, 40.8], [60.9, 11.3], [37.9, 25.2], [85.5, 38.0], [93.6, 48.8], [69.1, 50.9], [16.1, 47.3]].map(([x,y],i)=>`<i style="left:${x}%;top:${y}%;animation-delay:${-(i*1.37%3.6).toFixed(2)}s;animation-duration:${(2.6+i*.53%2.4).toFixed(1)}s"></i>`).join('');
+on('szones',d=>{sz=+d.sz;const q=Z[sz||1];Object.assign(T,q,{c:[...q.c]});spaint()});
+on('szn',d=>{zn=+d.n;if(sz>zn)sz=0;skeep();spaint()});
 on('spow',d=>{T.power=+d.p;ssend('power',T.power);spaint()});
 on('ssw',d=>scol(d.c.match(/\w\w/g).map(x=>parseInt(x,16))));
 on('smatch',()=>scol([...S.c1]));
-on('sfx',d=>{swake();T.smic=0;T.fx=+d.sfx;ssend('fx',T.fx);ssend('spd',T.spd);spaint()});
+on('sfx',d=>{swake();T.smic=0;T.fx=+d.sfx;ssend('fx',T.fx);ssend('spd',T.spd);skeep();spaint()});
 $('sbri').addEventListener('input',e=>{T.b=+e.target.value;ssend('bri',T.b);skeep();spaint()});
 $('sspd').addEventListener('input',e=>{T.spd=+e.target.value;ssend('spd',T.spd);skeep();spaint()});
-for(const k of ['tw','met','smic'])$(k).addEventListener('click',()=>{swake();T[k]^=1;if(k==='smic'&&T.smic)T.fx=0;ssend('state');skeep();spaint()});
-for(const k in YR)$(k).addEventListener('input',e=>{T[k]=+e.target.value;ssend('state');skeep();spaint()});
+for(const k of ['tw','met','smic'])$(k).addEventListener('click',()=>{swake();T[k]^=1;if(k==='smic'&&T.smic)T.fx=0;ssend(k==='smic'?'mic':'state');skeep();spaint()});
+for(const k in YR)$(k).addEventListener('input',e=>{T[k]=+e.target.value;ssend(k.startsWith('smic')?'mic':'state');skeep();spaint()});
 const sd=$('sdisc'),sdrag=e=>{const r=sd.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;scol(hsv((Math.atan2(x,-y)*180/Math.PI+360)%360,Math.min(1,Math.hypot(x,y)/.48)))};
 sd.addEventListener('pointerdown',e=>{sd.setPointerCapture(e.pointerId);sdrag(e)});
 sd.addEventListener('pointermove',e=>{if(sd.hasPointerCapture(e.pointerId))sdrag(e)});
 sd.addEventListener('keydown',e=>{const k={ArrowRight:6,ArrowUp:6,ArrowLeft:-6,ArrowDown:-6}[e.key];if(k){e.preventDefault();const [h,s]=toHS(T.c);scol(hsv((h+k+360)%360,s||1))}});
 $('slink').addEventListener('click',()=>{if(stx){const d=sdev;d.gatt.disconnect();slost()}else sconnect(false)});
-if(!FLAT)setInterval(()=>{if(T.fx&&T.power&&!document.hidden&&!$('hero2').hidden){if([0,3].includes(S.fx)||!S.power)step++;sglow()}},1400);
+if(!FLAT)setInterval(()=>{if((T.fx||T.kind==='yx'&&zs().some(n=>Z[n].fx))&&T.power&&!document.hidden&&!$('hero2').hidden){if([0,3].includes(S.fx)||!S.power)step++;sglow()}},1400);
 spaint();
 
 }
