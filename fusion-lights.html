@@ -89,6 +89,8 @@ main{position:relative;z-index:2;max-width:480px;margin:0 auto;padding:30svh 24p
 .tones button{display:grid;place-items:center}
 .tones i{width:16px;height:16px;border-radius:50%;background:color-mix(in srgb,var(--c) 92%,#fff);box-shadow:0 0 0 0 var(--ink);transition:box-shadow .2s}
 .tones [aria-pressed=true] i{box-shadow:0 0 0 4px #000,0 0 0 5px var(--ink)}
+.wtones{grid-template-columns:repeat(8,1fr)}.wtones .sync i{background:conic-gradient(#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+#ctabs{justify-content:space-between;gap:14px}
 .sl{display:grid;grid-template-columns:1fr auto;margin-top:14px}.sl output{color:var(--dim);font-variant-numeric:tabular-nums}
 .sl input{grid-column:1/-1;-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:linear-gradient(90deg,var(--ink) var(--v,50%),var(--line) var(--v,50%)) center/100% 1px no-repeat;touch-action:pan-y;cursor:pointer}
 .sl input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#000;border:1px solid var(--ink);box-shadow:inset 0 0 0 5px #000,inset 0 0 0 12px var(--ink)}
@@ -96,10 +98,11 @@ main{position:relative;z-index:2;max-width:480px;margin:0 auto;padding:30svh 24p
 .sl.off{opacity:.38}
 </style>
 <section id="cabin">
- <div class="tabs" id="ctabs" role="group" aria-label="Cabin controls"><button data-v="colour">Colour</button><button data-v="effects">Effects</button><button data-v="bars">Light bars</button></div>
+ <div class="tabs" id="ctabs" role="group" aria-label="Cabin controls"><button data-v="colour">Colour</button><button data-v="effects">Effects</button><button data-v="bars">Light bars</button><button data-v="start">Start up</button></div>
  <div id="c-colour"></div>
  <div id="c-effects" hidden></div>
  <div id="c-bars" hidden></div>
+ <div id="c-start" hidden></div>
 </section>
 <section id="stars" hidden>
  <div class="tabs" id="stabs" role="group" aria-label="Star controls"><button data-v="colour">Colour</button><button data-v="effects">Effects</button><button data-v="motion" id="motb">Motion</button></div>
@@ -162,7 +165,6 @@ summary::after{content:"";width:8px;height:8px;border:solid var(--dim);border-wi
  </div>
  <div class="blk"><h2>Cabin</h2><div style="height:14px"></div>
   <div class="row"><span id="fl">Turn on with the car</span><button id="follow" class="tog" role="switch" aria-labelledby="fl"></button></div>
-  <div class="row"><span id="wl">Welcome light</span><button id="wel" class="tog" role="switch" aria-labelledby="wl"></button></div>
   <div class="sl" style="border-top:1px solid var(--line);padding-top:16px;margin:0"><label for="mic">Music sensitivity</label><output id="micv"></output><input type="range" id="mic" min="0" max="9"></div>
  </div>
  <div class="blk"><h2>Your next upgrade</h2><div style="height:14px"></div>
@@ -254,7 +256,7 @@ const log=t=>{const d=new Date();lines.push(d.toTimeString().slice(0,8)+' '+t);i
 const say=t=>{$('msg').textContent=t||'';$('msg').hidden=!t;chip()};
 
 // ---- sending. Only everyday lighting commands can leave this app: no firmware, wiring or factory codes. ----
-const ALLOW=/^(0A01|070[012]|0200[0-9a-f]{2}|010[12]0[0-9]|(06|09|10)[0-9a-f]{6}|04(0[0-9A-F]|1[0-4])|1E(0[0-9A-F]|1[0-9A])|0B0[1-5]|0C0[01]|03000[0-9]|300[01])$/;
+const ALLOW=/^(0A01|070[012]|0200[0-9a-f]{2}|010[12]0[0-9]|(06|09|10)[0-9a-f]{6}|04(0[0-9A-F]|1[0-4])|1E(0[0-9A-F]|1[0-9A])|0B0[1-5]|0C0[01]|03000[0-9]|300[01]|390[0-5]|380[0-9a-f])$/;
 const q=new Map();
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function send(cmd,key=cmd.slice(0,2)){
@@ -438,6 +440,14 @@ function picker(host,L,attr,colours,get,set){
 S.follow=S.power===2;
 $('c-colour').innerHTML=`<div class="zones" id="zones" role="group" aria-label="Cabin zone"><button data-z="all"><i></i>Whole cabin</button><button data-z="1"><i></i>Upper</button><button data-z="2"><i></i>Footwell</button></div>`+DIAL('c','Cabin')+TONEROW('c')+RANGE('bri','Brightness',0,9);
 $('c-bars').innerHTML=`<div id="flowl"></div>${RANGE('fspd','Speed',1,5)}<div class="row" style="border:0"><span>Direction</span><div class="two" id="dir" role="group" aria-label="Direction"><button data-d="0">Forward</button><button data-d="1">Reverse</button></div></div><p class="note">For cars with flowing light bars fitted.</p>`;
+// ---- start up animation: what the lights do when the car wakes up ----
+const WM=[['Centre','fadeb'],['Door','tail'],['Door and colour','tail',1],['Four door sync 1','cut'],['Four door sync 2','cut'],['Four door sync 3','cut']];
+const WP=['#ff0000','#ff4000','#ffff00','#00ff00','#46ffff','#0000ff','#8b00ff','#ff0020','#ff00ff','#ffffff','#00ff80','#51ffae','#ff2c40','#c1ff98','#596eff'];
+Object.assign(S,{wm:3,wc:4,wsync:0});
+$('c-start').innerHTML=`<div class="row" style="border:0"><span id="wl">Start up animation</span><button id="wel" class="tog" role="switch" aria-labelledby="wl"></button></div><div id="wml" role="group" aria-label="Start up animation">${WM.map(([n,k,rb],i)=>`<button class="item" data-w="${i}"><span>${n}</span><i class="${k}" style="--g:${rb?lin(RB):'var(--wc)'}"></i></button>`).join('')}</div><p style="margin:24px 0 8px;color:var(--ink)">Start up colour</p><div class="tones wtones" id="wtones" role="group" aria-label="Start up colour">${WP.map((c,i)=>`<button data-c="${i}" aria-label="${nameOf(rgb(c))} ${i+1}"><i style="--c:${c}"></i></button>`).join('')}<button class="sync" data-c="15" aria-label="Same as the cabin colour" hidden><i></i></button></div><p class="note">Plays when the car wakes up. Lock the car, then unlock it to see your choice.</p>`;
+const wakeW=()=>{if(!S.welcome){S.welcome=1;send('3001')}};
+on('wml',d=>{wakeW();S.wm=+d.w;send('390'+S.wm);paint()});
+on('wtones',d=>{wakeW();S.wc=+d.c;send('380'+S.wc.toString(16));paint()});
 const cur=()=>zone==='2'?S.c2:S.c1,curB=()=>zone==='1'?S.b1:zone==='2'?S.b2:S.b;
 const wakeC=()=>{if(S.power===0){S.power=S.follow?2:1;send('070'+S.power)}};
 function setColour(c){
@@ -466,7 +476,8 @@ function paint(){
   $$('#zones button').forEach(b=>{pressed(b,b.dataset.z===zone);b.firstElementChild.style.setProperty('--z',b.dataset.z==='all'?lin([css(S.c1),css(S.c2)]):css(b.dataset.z==='2'?S.c2:S.c1))});
   setR('bri',curB(),Math.round(curB()/9*100)+'%');setR('fspd',S.fspd,S.fspd+' of 5');setR('mic',S.mic,S.mic+' of 9');
   drawFx();drawFlow();$$('#dir button').forEach(b=>pressed(b,+b.dataset.d===S.dir));
-  $('wel').setAttribute('aria-checked',!!S.welcome);$('follow').setAttribute('aria-checked',!!S.follow);if(S.ver)$('ver').textContent=S.ver;head();
+  $('wel').setAttribute('aria-checked',!!S.welcome);$('c-start').style.setProperty('--wc',S.wc===15?css(S.c1):WP[S.wc]||'#fff');$('wtones').lastElementChild.hidden=!S.wsync;
+  $$('#wml button').forEach(b=>pressed(b,!!S.welcome&&+b.dataset.w===S.wm));$$('#wtones button').forEach(b=>pressed(b,!!S.welcome&&+b.dataset.c===S.wc));$('follow').setAttribute('aria-checked',!!S.follow);if(S.ver)$('ver').textContent=S.ver;head();
 }
 
 // ================= STARS =================
@@ -554,7 +565,7 @@ $('link').addEventListener('click',()=>{if(tx){const d=dev;d.gatt.disconnect();l
 $('slink').addEventListener('click',()=>{if(stx){const d=sdev;d.gatt.disconnect();slost()}else sconnect(false)});
 $('msg').addEventListener('click',()=>say(''));
 $('anyb').addEventListener('click',()=>connect(true));$('refresh').addEventListener('click',()=>demo?say('Connect to the car first.'):send('0A01'));
-$('copy').addEventListener('click',async e=>{const b=e.currentTarget,t='Fusion lights 9\n'+navigator.userAgent+'\n'+S.ver+'\n'+lines.join('\n');
+$('copy').addEventListener('click',async e=>{const b=e.currentTarget,t='Fusion lights 10\n'+navigator.userAgent+'\n'+S.ver+'\n'+lines.join('\n');
   try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch{const r=document.createRange();r.selectNodeContents($('log'));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='Selected, now copy'}setTimeout(()=>b.textContent='Copy report',2000)});
 if(!FLAT)setInterval(()=>{if(document.hidden)return;const c=view!=='stars'&&S.power&&CYC[S.fx],s=view==='stars'&&T.power&&(T.fx||T.kind==='yx'&&zs().some(n=>Z[n].fx));if(c||s){step++;c?glowC():sglow()}},1500);
 addEventListener('scroll',()=>document.documentElement.style.setProperty('--d',Math.min(.86,Math.max(0,scrollY-8)/170).toFixed(2)),{passive:true});
@@ -647,6 +658,7 @@ const fval=()=>({dial:FS.dial,lamps:FS.lamps,zones:FS.zones});
 const LMP=[['driver','Driver side','1C','2C'],['passenger','Passenger side','0F','2F'],['front','Front doors','13'],['rear','Rear doors','1D']],DOR=[['lf','Left front','48'],['rf','Right front','49'],['lr','Left rear','4A'],['rr','Right rear','4B']];
 function fparse(b,t){
   if(b[0]===0x26&&b.length>8&&b[8]<2)FS.zones=b[8];
+  if(b[0]===0x26&&b.length>10){if(b[9]<6)S.wm=b[9];if(b[10]<32){S.wc=b[10]&15;S.wsync=b[10]>>4}}
   if(!FS.on)return;const n=i=>+t.slice(i*2,i*2+4),bits=s=>[...s].map(c=>c==='1'?1:0);let got=true;
   if(b[0]===0x23&&t.length>=18)FS.dial={m:bits(t.slice(2,10)),f:bits(t.slice(10,18))};
   else if(b[0]===0x57&&t.length>=20)FS.dial={m:bits(t.slice(2,11)),f:bits(t.slice(12,20))};
