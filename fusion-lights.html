@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fusion lights</title>
+<meta name="claude:search" content="A phone remote control for car ambient lighting, branded Fusion Auto Customs. The person connects to the light controller over Bluetooth, then sets colour, brightness, zones, effects and saved looks. Dark screen with a drawn car interior that glows in the chosen colours. Also called an ambient light app or LED controller.">
+<meta name="theme-color" content="#0b0a0c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600&family=Saira+Condensed:wght@600;700&display=swap">
+<style>
+/* Night cabin: the only colour on screen is the light the car is showing. */
+:root{color-scheme:dark;--bg:#0b0a0c;--panel:#18161a;--line:#38343c;--ink:#f6f3ef;--dim:#b3adb5;--z1:#0a29f8;--z2:#0a29f8;--lvl:1}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Saira,"Avenir Next",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+main{max-width:560px;margin:auto;padding:0 16px 40px}
+h1,h2{font-family:"Saira Condensed","Avenir Next Condensed",system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h2{font-size:22px;margin:26px 0 10px}
+p{margin:0 0 10px;color:var(--dim)}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 14px;cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true],button[aria-selected=true]{background:var(--ink);color:#111;border-color:var(--ink)}
+button:disabled{opacity:.45}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>button{flex:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 6px}
+h1{font-size:32px}h1 small{display:block;font:500 14px/1.2 Saira,system-ui,sans-serif;color:var(--dim)}
+#link{display:flex;align-items:center;gap:8px;white-space:nowrap}
+#link::before{content:"";width:9px;height:9px;border-radius:50%;background:#7b747f}
+#link.on::before{background:#fff;box-shadow:0 0 8px #fff}
+#msg{border-radius:10px;background:#2a262d;color:var(--ink);padding:10px 14px;margin:6px 0}
+#car{display:block;width:calc(100% + 32px);margin:0 -16px;touch-action:manipulation}
+#car .g{transition:opacity .25s}
+.s1{stroke:var(--z1)}.s2{stroke:var(--z2)}.f1{fill:var(--z1)}.f2{fill:var(--z2)}
+.lit{opacity:var(--lvl)}
+.breathe .lit{animation:br 3s ease-in-out infinite}.cycle .lit{animation:hu 7s linear infinite}
+@keyframes br{50%{opacity:.12}}@keyframes hu{to{filter:hue-rotate(360deg)}}
+.power{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+</style>
+<header>
+ <h1>Fusion<small>Auto Customs lighting</small></h1>
+ <button id="link">Connect</button>
+</header>
+<div id="msg" role="status">Preview mode. Nothing here is controlling a real car yet.</div>
+
+<svg id="car" viewBox="0 0 400 250" role="img" aria-label="Car interior showing the current light colours">
+ <defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#131118"/><stop offset="1" stop-color="#29242f"/></linearGradient>
+  <linearGradient id="dash" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2830"/><stop offset="1" stop-color="#141216"/></linearGradient>
+  <filter id="b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+  <filter id="b2" x="-60%" y="-90%" width="220%" height="280%"><feGaussianBlur stdDeviation="16"/></filter>
+ </defs>
+ <rect width="400" height="250" fill="#0b0a0c"/>
+ <path d="M62 92 104 22Q200 8 296 22L338 92Q200 72 62 92Z" fill="url(#sky)"/>
+ <path d="M176 21h48l-5 13h-38z" fill="#0b0a0c"/>
+ <!-- doors -->
+ <path d="M0 66 60 94 74 190 0 226Z" fill="#1b181e"/><path d="M400 66 340 94 326 190 400 226Z" fill="#1b181e"/>
+ <path d="M0 148 66 142 70 166 0 184Z" fill="#110f13"/><path d="M400 148 334 142 330 166 400 184Z" fill="#110f13"/>
+ <!-- footwells -->
+ <path d="M74 176H326L344 250H56Z" fill="#070608"/>
+ <g class="g lit"><g filter="url(#b2)" opacity=".85"><ellipse class="f2" cx="118" cy="222" rx="52" ry="20"/><ellipse class="f2" cx="282" cy="222" rx="52" ry="20"/></g></g>
+ <!-- dash -->
+ <path d="M58 94Q200 70 342 94L336 172Q290 182 250 172L240 164H160L150 172Q110 182 64 172Z" fill="url(#dash)"/>
+ <path d="M160 164H240L254 250H146Z" fill="#1d1a20"/><path d="M172 190h56l5 32h-66z" fill="#0d0c0f"/>
+ <rect x="157" y="98" width="86" height="42" rx="5" fill="#070608" stroke="#3a3540"/>
+ <g class="g lit" fill="none" stroke-linecap="round">
+  <g filter="url(#b)" stroke-width="9" opacity=".8" class="s1"><path d="M64 126Q110 116 150 117M250 117Q290 116 336 126"/><path d="M2 134 62 130M398 134 338 130"/></g>
+  <g stroke-width="2.6" class="s1"><path d="M64 126Q110 116 150 117M250 117Q290 116 336 126"/><path d="M2 134 62 130M398 134 338 130"/></g>
+ </g>
+ <!-- wheel, right hand drive -->
+ <g fill="none" stroke="#0a090b"><ellipse cx="288" cy="150" rx="41" ry="39" stroke-width="10"/><path d="M250 152h76M288 154v34" stroke-width="9"/></g>
+ <path d="M254 129a41 39 0 0 1 68 0" fill="none" stroke="#4a4450" stroke-width="1.5"/>
+ <circle cx="288" cy="152" r="13" fill="#16141a"/>
+ <text id="carword" x="200" y="124" text-anchor="middle" fill="#f6f3ef" font-size="15" font-weight="700" font-family="Saira Condensed,sans-serif">Fusion</text>
+</svg>
+
+<div class="power" role="group" aria-label="Power" id="power">
+ <button data-p="1">On</button><button data-p="0">Off</button><button data-p="2">Follow car</button>
+</div>
+
+<style>
+#tabs{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--bg);padding:12px 0 8px}
+#tabs button{padding:8px 2px;border-color:transparent;background:none;color:var(--dim)}
+#tabs button[aria-selected=true]{background:none;color:var(--ink);border-radius:0;border-bottom:3px solid var(--ink)}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:16px;align-items:center}
+#disc{position:relative;aspect-ratio:1;border-radius:50%;touch-action:none;cursor:crosshair;max-width:300px;width:100%;margin:auto;
+ background:radial-gradient(closest-side,#fff,#fff0 96%),conic-gradient(#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+#dot{position:absolute;width:34px;height:34px;margin:-17px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 2px #000,0 2px 8px #000a;pointer-events:none}
+#sw{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+#sw button{min-height:44px;padding:0;border-radius:50%;aspect-ratio:1;border:2px solid #fff3}
+label{display:flex;justify-content:space-between;margin:18px 0 2px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:#fff;touch-action:pan-y}
+</style>
+<nav id="tabs" role="tablist" aria-label="Controls">
+ <button role="tab" id="t-colour" data-t="colour">Colour</button><button role="tab" id="t-effects" data-t="effects">Effects</button><button role="tab" id="t-bars" data-t="bars">Light bars</button><button role="tab" id="t-setup" data-t="setup">Setup</button>
+</nav>
+
+<section id="colour" role="tabpanel" aria-labelledby="t-colour">
+ <div class="row" id="zones" role="group" aria-label="Zone" style="margin:4px 0 16px">
+  <button data-z="all">All</button><button data-z="1">Upper</button><button data-z="2">Footwell</button>
+ </div>
+ <div class="pick">
+  <div id="disc" role="slider" tabindex="0" aria-label="Colour. Left and right arrows change the hue" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0"><div id="dot"></div></div>
+  <div id="sw" role="group" aria-label="Quick colours"></div>
+ </div>
+ <label for="bri"><span id="brilab">Brightness</span><output id="briv"></output></label>
+ <input type="range" id="bri" min="0" max="9" step="1">
+ <h2>Saved looks</h2>
+ <div class="row" id="looks"></div>
+ <form class="row" id="save" style="margin-top:10px"><input id="lookname" maxlength="18" placeholder="Name this look" aria-label="Name this look" style="flex:3;min-height:44px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:16px"><button>Save</button></form>
+</section>
+
+<style>
+.fx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fx button{text-align:start;line-height:1.2}
+.note{font-size:15px}
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:12px 0}
+#log{background:#000;border-radius:10px;padding:12px;height:170px;overflow:auto;font:13px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 10px;color:#d8d2da}
+</style>
+<section id="effects" role="tabpanel" aria-labelledby="t-effects" hidden><div id="fxlist"></div></section>
+<section id="bars" role="tabpanel" aria-labelledby="t-bars" hidden>
+ <p class="note">For cars with flowing light bars fitted. Nothing changes if the car only has standard strips.</p>
+ <div id="flowlist"></div>
+ <label for="fspd"><span>Speed</span><output id="fspdv"></output></label><input type="range" id="fspd" min="1" max="5">
+ <div class="row" id="dir" role="group" aria-label="Direction"><button data-d="0">Forward</button><button data-d="1">Reverse</button></div>
+</section>
+<section id="setup" role="tabpanel" aria-labelledby="t-setup" hidden>
+ <div class="set"><span>Welcome light</span><button id="wel" aria-pressed="false">Off</button></div>
+ <label for="mic"><span>Music sensitivity</span><output id="micv"></output></label><input type="range" id="mic" min="0" max="9">
+ <h2>Controller</h2>
+ <p id="ver">Connect to see its details.</p>
+ <div class="row"><button id="anyb">Can't find it? Show all devices</button></div>
+ <h2>Test report</h2>
+ <p class="note">Everything sent and received. Copy it if something doesn't work.</p>
+ <pre id="log" tabindex="0"></pre>
+ <div class="row"><button id="copy">Copy report</button><button id="refresh">Read car again</button></div>
+</section>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i), $$=s=>[...document.querySelectorAll(s)];
+const hx=n=>(n&255).toString(16).padStart(2,'0'), esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const uuid=n=>`0000${n.toString(16)}-0000-1000-8000-00805f9b34fb`;
+const FX={'Solid':[[0,'Your colour'],[1,'Colourful'],[2,'Random']],'Breathe':[[3,'Your colour'],[4,'Colourful'],[5,'Random']],
+ 'Gradient':[[6,'Colourful'],[7,'Cyan, yellow, purple'],[8,'Red, yellow, purple'],[9,'Red and blue'],[10,'Green and blue'],[11,'Random']],
+ 'Music':[[15,'Colourful'],[16,'Red, yellow, purple'],[17,'Cyan, yellow, purple']],
+ 'Motion':[[18,'Blue and red'],[19,'Red and green'],[20,'Red and cyan']],
+ 'Strobe (flashing lights)':[[12,'Colourful'],[13,'Red, green, blue'],[14,'Cyan, yellow, purple']]};
+const FLOW={'Match':[[24,'Same as strips']],'Flowing':[[0,'Illusion'],[1,'Light'],[2,'Breathe'],[3,'Streamer'],[4,'Closing'],[5,'Optical'],[6,'Pull curtain'],[8,'Piled up'],[10,'Magic'],[11,'Meteor'],[12,'Colourful tail'],[14,'Single tail'],[25,'Table tennis'],[26,'Stack']],
+ 'Music':[[15,'Spectrum'],[16,'Stretch'],[17,'Optical'],[18,'Snap in'],[19,'Beam'],[20,'Single']],'Motion':[[21,'Stretch'],[22,'Snap in'],[23,'Red and blue']]};
+const SW=['#ff0000','#ff4000','#ffffff','#00ff00','#46ffff','#0000ff','#8b00ff','#ff00ff'];
+
+// ---- state, starting from the values this controller type reports ----
+const S={power:1,c1:[10,41,248],c2:[10,41,248],b1:9,b2:9,b:9,fx:0,flow:19,fspd:4,dir:0,mic:5,welcome:1,ver:''};
+let zone='all', demo=true, dev=null, tx=null, rxc=null, busy=false;
+let looks=[{n:'Ice',c1:[70,255,255],c2:[70,255,255],b:9},{n:'Sunset',c1:[255,64,0],c2:[255,0,32],b:7},{n:'Violet',c1:[139,0,255],c2:[0,0,255],b:9}];
+try{const l=JSON.parse(localStorage.getItem('fusion.looks'));if(Array.isArray(l))looks=l.filter(x=>x&&x.c1&&x.c2)}catch{}
+
+// ---- log ----
+const lines=[];
+const log=t=>{const d=new Date();lines.push(d.toTimeString().slice(0,8)+' '+t);if(lines.length>400)lines.shift();const e=$('log');e.textContent=lines.join('\n');e.scrollTop=e.scrollHeight};
+const say=t=>{$('msg').textContent=t||'';$('msg').hidden=!t};
+
+// ---- sending. Only everyday lighting commands can leave this app: no firmware, wiring or factory codes. ----
+const ALLOW=/^(0A01|070[012]|0200[0-9a-f]{2}|010[12]0[0-9]|(06|09|10)[0-9a-f]{6}|04(0[0-9A-F]|1[0-4])|1E(0[0-9A-F]|1[0-9A])|0B0[1-5]|0C0[01]|03000[0-9]|300[01])$/;
+const q=new Map();
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function send(cmd,key=cmd.slice(0,2)){
+  if(!ALLOW.test(cmd)){log('BLOCKED '+cmd);return}
+  if(demo)return;
+  q.delete(key);q.set(key,cmd);pump();           // newest value per control wins, so dragging never floods the box
+}
+async function pump(){
+  if(busy)return;busy=true;
+  while(q.size&&tx){
+    const [k,cmd]=q.entries().next().value;q.delete(k);
+    const bytes=new TextEncoder().encode('<'+cmd+'>');
+    try{
+      if(tx.writeValueWithoutResponse)await tx.writeValueWithoutResponse(bytes);else await tx.writeValue(bytes);
+      log('> '+cmd);
+    }catch(e){log('SEND FAILED '+cmd+' '+e.message);say('A command did not reach the lights. Move closer and try again.')}
+    await wait(50);
+  }
+  busy=false;
+}
+
+// ---- receiving ----
+let buf='';
+function rx(e){
+  const v=e.target.value;buf+=new TextDecoder().decode(new Uint8Array(v.buffer,v.byteOffset,v.byteLength));
+  let m;while(m=buf.match(/<([^<>]*)>/)){buf=buf.slice(m.index+m[0].length);log('< '+m[1]);parse(m[1])}
+  if(buf.length>400)buf='';
+}
+function parse(t){
+  if(!/^([0-9a-f]{2})+$/i.test(t))return;
+  const b=t.match(/../g).map(x=>parseInt(x,16)), lim=(v,m,d)=>v<=m?v:d;
+  if([0x1f,0x4e,0x5a].includes(b[0])&&b.length>=16){
+    Object.assign(S,{fx:b[1],flow:b[2],power:lim(b[3],2,1),c1:b.slice(4,7),c2:b.slice(7,10),b1:lim(b[10],9,9),b2:lim(b[11],9,9),mic:lim(b[12],9,5),fspd:lim(b[13],5,3)||1,dir:lim(b[14],1,0),b:lim(b[15],9,9)});paint();
+  }else if(b[0]===0x26&&b.length>1){S.welcome=b[1]===1?1:0;paint()}
+  else if(b[0]===0x13){const s=String.fromCharCode(...b.slice(1));S.ver=`Hardware ${s.slice(0,5)}, model ${s.slice(5,13).trim()}, software ${s.slice(13).trim()}`;paint()}
+  else if(b[0]===0x19)say('This controller does not support that feature.');
+}
+
+// ---- connection ----
+async function connect(any){
+  if(!navigator.bluetooth){say('This browser cannot use Bluetooth. On iPhone, open this page in the Bluefy app. On Android, use Chrome.');return}
+  const svc=uuid(0xffe0);
+  try{
+    $('link').disabled=true;say('Choose your controller. Its name starts with CAL-TK4.');
+    dev=await navigator.bluetooth.requestDevice({...(any?{acceptAllDevices:true}:{filters:[{namePrefix:'CAL-TK4'}]}),optionalServices:[svc]});
+    dev.addEventListener('gattserverdisconnected',lost);
+    say('Connecting to '+dev.name);log('Connecting to '+dev.name);
+    let g,err;for(let i=0;i<3&&!g;i++){try{g=await dev.gatt.connect()}catch(e){err=e;await wait(600)}}
+    if(!g)throw err;
+    const s=await g.getPrimaryService(svc);
+    rxc=await s.getCharacteristic(uuid(0xffe1));const w=await s.getCharacteristic(uuid(0xffe2));
+    rxc.addEventListener('characteristicvaluechanged',rx);await rxc.startNotifications();
+    tx=w;demo=false;buf='';q.clear();$('link').classList.add('on');$('link').textContent='Disconnect';say('');log('Connected');
+    await wait(900);send('0A01');
+  }catch(e){
+    log('CONNECT: '+e.name+' '+e.message);const d=dev;tx=null;demo=true;try{d?.gatt?.disconnect()}catch{}
+    say(e.name==='NotFoundError'?'No controller chosen. Turn the lights on, close the other lighting app fully, then try again.':'Could not connect. Close the other lighting app fully, stay in the car and try again.');
+  }finally{$('link').disabled=false}
+}
+function lost(){if(!tx)return;tx=null;demo=true;q.clear();log('Disconnected');$('link').classList.remove('on');$('link').textContent='Connect';say('Disconnected. The lights keep their last setting.')}
+
+// ---- drawing ----
+const css=c=>`rgb(${c.join()})`, pressed=(e,v)=>e.setAttribute('aria-pressed',v);
+function hsv(h,s){const f=n=>{const k=(n+h/60)%6;return Math.round(255*(1-s*Math.max(0,Math.min(k,4-k,1))))};return[f(5),f(3),f(1)]}
+function toHS([r,g,b]){const M=Math.max(r,g,b),d=M-Math.min(r,g,b);if(!d)return[0,0];const h=M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4;return[h*60,d/M]}
+const cur=()=>zone==='2'?S.c2:S.c1, curB=()=>zone==='1'?S.b1:zone==='2'?S.b2:S.b;
+function paint(){
+  const r=document.documentElement.style;r.setProperty('--z1',css(S.c1));r.setProperty('--z2',css(S.c2));r.setProperty('--lvl',S.power===0?0:.35+.65*S.b/9);
+  $('car').setAttribute('class',S.power===0?'':S.fx>=3&&S.fx<=5?'breathe':[1,2].includes(S.fx)||S.fx>5?'cycle':'');
+  $$('#power button').forEach(b=>pressed(b,+b.dataset.p===S.power));
+  $$('#zones button').forEach(b=>pressed(b,b.dataset.z===zone));
+  const [h,s]=toHS(cur()),a=h*Math.PI/180;$('dot').style.left=50+48*s*Math.sin(a)+'%';$('dot').style.top=50-48*s*Math.cos(a)+'%';$('dot').style.background=css(cur());
+  $('disc').setAttribute('aria-valuenow',Math.round(h)%360);
+  const R=(id,v,t)=>{if(document.activeElement!==$(id)||+$(id).value!==v)$(id).value=v;$(id+'v').textContent=t};
+  R('bri',curB(),Math.round(curB()/9*100)+'%');R('fspd',S.fspd,S.fspd+' of 5');R('mic',S.mic,S.mic+' of 9');
+  $('brilab').textContent={all:'Brightness',1:'Upper brightness',2:'Footwell brightness'}[zone];
+  $$('[data-fx]').forEach(b=>pressed(b,+b.dataset.fx===S.fx));$$('[data-flow]').forEach(b=>pressed(b,+b.dataset.flow===S.flow));
+  $$('#dir button').forEach(b=>pressed(b,+b.dataset.d===S.dir));
+  pressed($('wel'),!!S.welcome);$('wel').textContent=S.welcome?'On':'Off';if(S.ver)$('ver').textContent=S.ver;
+}
+function setColour(c){
+  if(S.power===0){S.power=1;send('0701')}
+  if(S.fx!==0&&S.fx!==3){S.fx=0;send('0400')}        // a colour only shows in a "your colour" effect
+  if(zone!=='2')S.c1=c;if(zone!=='1')S.c2=c;
+  send({all:'06',1:'10',2:'09'}[zone]+c.map(hx).join(''));paint();
+}
+const group=(o,k)=>Object.entries(o).map(([t,l])=>`<h2>${t}</h2><div class="fx">${l.map(([c,n])=>`<button data-${k}="${c}">${n}</button>`).join('')}</div>`).join('');
+$('fxlist').innerHTML=group(FX,'fx');$('flowlist').innerHTML=group(FLOW,'flow');
+$('sw').innerHTML=SW.map(c=>`<button data-c="${c}" aria-label="Colour ${c}" style="background:${c}"></button>`).join('');
+const code=n=>n.toString(16).toUpperCase().padStart(2,'0');
+function drawLooks(){$('looks').innerHTML=looks.map((l,i)=>`<button data-l="${i}" style="border-bottom:5px solid ${css(l.c1.map(Number))}">${esc(String(l.n))}</button>`).join('')||'<p>No saved looks yet.</p>'}
+const keep=()=>{try{localStorage.setItem('fusion.looks',JSON.stringify(looks))}catch{}};
+
+// ---- controls ----
+const on=(id,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b)f(b.dataset,b)});
+on('power',d=>{S.power=+d.p;send('070'+d.p);paint()});
+on('zones',d=>{zone=d.z;paint()});
+on('sw',d=>setColour(d.c.match(/\w\w/g).map(x=>parseInt(x,16))));
+on('fxlist',d=>{S.fx=+d.fx;send('04'+code(S.fx));paint()});
+on('flowlist',d=>{S.flow=+d.flow;send('1E'+code(S.flow));paint()});
+on('dir',d=>{S.dir=+d.d;send('0C0'+d.d);paint()});
+on('wel',()=>{S.welcome^=1;send('300'+S.welcome);paint()});
+$('bri').addEventListener('input',e=>{const v=+e.target.value;if(zone==='all'){S.b=S.b1=S.b2=v;send('0200'+hx(v))}else{S['b'+zone]=v;send('010'+zone+'0'+v,'01'+zone)}paint()});
+$('fspd').addEventListener('input',e=>{S.fspd=+e.target.value;send('0B0'+S.fspd);paint()});
+$('mic').addEventListener('input',e=>{S.mic=+e.target.value;send('03000'+S.mic);paint()});
+const disc=$('disc'),drag=e=>{const r=disc.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;setColour(hsv((Math.atan2(x,-y)*180/Math.PI+360)%360,Math.min(1,Math.hypot(x,y)/.48)))};
+disc.addEventListener('pointerdown',e=>{disc.setPointerCapture(e.pointerId);drag(e)});
+disc.addEventListener('pointermove',e=>{if(disc.hasPointerCapture(e.pointerId))drag(e)});
+disc.addEventListener('keydown',e=>{const k={ArrowRight:6,ArrowUp:6,ArrowLeft:-6,ArrowDown:-6}[e.key];if(k){e.preventDefault();const [h,s]=toHS(cur());setColour(hsv((h+k+360)%360,s||1))}});
+on('looks',d=>{const l=looks[d.l];S.power=1;S.fx=0;S.c1=[...l.c1];S.c2=[...l.c2];S.b=S.b1=S.b2=l.b;send('0701');send('0400');send('10'+S.c1.map(hx).join(''));send('09'+S.c2.map(hx).join(''));send('0200'+hx(S.b));paint()});
+$('save').addEventListener('submit',e=>{e.preventDefault();const n=$('lookname').value.trim();if(!n){$('lookname').focus();return}
+  const l={n,c1:[...S.c1],c2:[...S.c2],b:S.b},i=looks.findIndex(x=>x.n===n);if(i<0)looks.push(l);else looks[i]=l;$('lookname').value='';keep();drawLooks()});
+on('tabs',d=>{for(const b of $$('#tabs button')){const y=b.dataset.t===d.t;b.setAttribute('aria-selected',y);$(b.dataset.t).hidden=!y}});
+$('link').addEventListener('click',()=>{if(tx){const d=dev;d.gatt.disconnect();lost()}else connect(false)});
+on('anyb',()=>connect(true));on('refresh',()=>demo?say('Connect to the car first.'):send('0A01'));
+on('copy',async(d,b)=>{const t='Fusion lights test 1\n'+navigator.userAgent+'\n'+S.ver+'\n'+lines.join('\n');
+  try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch{const r=document.createRange();r.selectNodeContents($('log'));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='Selected, now copy'}setTimeout(()=>b.textContent='Copy report',2000)});
+$('t-colour').setAttribute('aria-selected','true');drawLooks();paint();log('Ready');
+if(!navigator.bluetooth)say('Preview mode. To control a car, open this in Bluefy on iPhone or Chrome on Android.');
+}
+</script>
+</body>
+</html>
